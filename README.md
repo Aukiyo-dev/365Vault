@@ -89,7 +89,7 @@ Future project structure when authentication and database integration are implem
 
 1. Clone the repository
 
-git clone https://github.com/YOUR-USERNAME/365vault.git
+git clone https://github.com/Aukiyo-dev/365vault.git
 
 2. Navigate into the project
 
