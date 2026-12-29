@@ -195,11 +195,11 @@ Please keep contributions focused, readable and consistent with the project's ex
 
 ---
 
-📜 License
+## 📜 License
 
-This project is open-source under the MIT License.
+This project is licensed under the MIT License.
 
-See the "LICENSE" file for details.
+See the [LICENSE](LICENSE) file for details..
 
 ---
 
