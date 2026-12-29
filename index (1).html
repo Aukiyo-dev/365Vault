@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09090d" />
+  <title>365 Savings Challenge</title>
+  <style>
+    :root {
+      --bg: #09090d;
+      --panel: #121219;
+      --panel-2: #191922;
+      --gold: #d8b36a;
+      --text: #f5f2eb;
+      --muted: #a7a3ad;
+      --red: #e65353;
+      --line: rgba(255,255,255,.09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 28px 16px 48px;
+      background: radial-gradient(ellipse at top, #24202a 0%, var(--bg) 48%);
+      color: var(--text); font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .wrap { width: min(1050px, 100%); margin: auto; }
+    header { text-align: center; margin: 12px 0 26px; }
+    .eyebrow { color: var(--gold); letter-spacing: .2em; text-transform: uppercase; font-size: 11px; font-weight: 800; }
+    h1 { margin: 10px 0 8px; font: 700 clamp(30px, 6vw, 48px)/1.05 Georgia, serif; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0 16px; }
+    .stat { background: rgba(18,18,25,.92); border: 1px solid var(--line); border-radius: 16px; padding: 17px; min-width: 0; }
+    .stat span { display:block; color:var(--muted); font-size:12px; margin-bottom:8px; }
+    .stat strong { font-size: clamp(19px, 4vw, 27px); font-variant-numeric: tabular-nums; }
+    .progress-shell { background: #272630; height: 9px; border-radius: 20px; overflow:hidden; margin: 0 2px 8px; }
+    .progress-bar { height:100%; width:0%; background: linear-gradient(90deg, #b58b45, var(--gold)); transition: width .2s; }
+    .progress-label { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin: 0 2px 22px; }
+    .toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .toolbar p { margin:0; color:var(--muted); font-size:13px; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; }
+    button, .file-label { font: inherit; cursor:pointer; }
+    .action { border:1px solid var(--line); background:var(--panel-2); color:var(--text); border-radius:10px; padding:9px 12px; font-size:12px; }
+    .action:hover { border-color:var(--gold); }
+    .grid { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:8px; }
+    .day {
+      position:relative; min-height:58px; border:1px solid rgba(216,179,106,.25);
+      border-radius:11px; background:linear-gradient(145deg,#1b1a22,#121219);
+      color:var(--text); display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:3px; transition:transform .12s, background .12s, border-color .12s; padding:5px 2px;
+    }
+    .day:hover { transform:translateY(-2px); border-color:var(--gold); }
+    .day .number { font-size:15px; font-weight:800; }
+    .day .amount { font-size:10px; color:var(--muted); }
+    .day.saved { background:rgba(173,55,55,.22); border-color:rgba(230,83,83,.7); color:#ffb2b2; }
+    .day.saved .amount { color:#ff9d9d; }
+    .day.saved::after { content:""; position:absolute; left:13%; right:13%; top:50%; height:2px; background:var(--red); transform:rotate(-28deg); }
+    .day:focus-visible, .action:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+    footer { text-align:center; color:#77737e; font-size:11px; margin-top:22px; line-height:1.6; }
+    input[type=file] { display:none; }
+    @media (max-width:700px) { .grid { grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; } .day { min-height:52px; } }
+    @media (max-width:420px) { body { padding-inline:10px; } .grid { grid-template-columns:repeat(5,minmax(0,1fr)); } .stats { gap:7px; } .stat { padding:12px 9px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">One year • One goal</div>
+      <h1>365 Savings Challenge</h1>
+      <p class="sub">Choose a number, save that amount, and mark the day complete.</p>
+    </header>
+
+    <section class="stats" aria-label="Savings summary">
+      <div class="stat"><span>Total saved</span><strong id="savedTotal">₹0</strong></div>
+      <div class="stat"><span>Remaining</span><strong id="remaining">₹66,795</strong></div>
+      <div class="stat"><span>Days completed</span><strong id="completed">0 / 365</strong></div>
+    </section>
+    <div class="progress-shell"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-label"><span id="progressText">0% completed</span><span>Goal: ₹66,795</span></div>
+
+    <div class="toolbar">
+      <p>Tap a tile after you have saved its amount. Tap again to undo.</p>
+      <div class="actions">
+        <button class="action" id="exportBtn" type="button">Export backup</button>
+        <label class="action file-label" for="importFile">Import backup</label>
+        <input id="importFile" type="file" accept="application/json,.json" />
+        <button class="action" id="resetBtn" type="button">Reset progress</button>
+      </div>
+    </div>
+    <section class="grid" id="grid" aria-label="Savings amounts from 1 to 365"></section>
+    <footer>
+      Your progress is saved automatically in this browser on this device.<br>
+      Export a backup regularly so you can restore it if browser data is cleared.
+    </footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "savingsChallenge365_v1";
+    const GOAL = 365 * 366 / 2;
+    let saved = new Set();
+
+    const money = value => "₹" + value.toLocaleString("en-IN");
+    const totalSaved = () => [...saved].reduce((sum, n) => sum + n, 0);
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          saved = new Set(parsed.filter(n => Number.isInteger(n) && n >= 1 && n <= 365));
+        }
+      } catch (error) {
+        console.warn("Could not read saved progress:", error);
+      }
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...saved].sort((a,b) => a-b)));
+      } catch (error) {
+        alert("This browser could not save your progress. Please export a backup.");
+      }
+    }
+
+    function render() {
+      const grid = document.getElementById("grid");
+      const fragment = document.createDocumentFragment();
+      grid.innerHTML = "";
+
+      for (let n = 1; n <= 365; n++) {
+        const button = document.createElement("button");
+        const isSaved = saved.has(n);
+        button.type = "button";
+        button.className = "day" + (isSaved ? " saved" : "");
+        button.setAttribute("aria-pressed", String(isSaved));
+        button.setAttribute("aria-label", `Day ${n}, save ${money(n)}${isSaved ? ", completed" : ""}`);
+        button.innerHTML = `<span class="number">${n}</span><span class="amount">${money(n)}</span>`;
+        button.addEventListener("click", () => {
+          if (saved.has(n)) saved.delete(n);
+          else saved.add(n);
+          persist();
+          render();
+        });
+        fragment.appendChild(button);
+      }
+      grid.appendChild(fragment);
+
+      const total = totalSaved();
+      const count = saved.size;
+      const percent = (total / GOAL) * 100;
+      document.getElementById("savedTotal").textContent = money(total);
+      document.getElementById("remaining").textContent = money(GOAL - total);
+      document.getElementById("completed").textContent = `${count} / 365`;
+      document.getElementById("progressBar").style.width = `${percent}%`;
+      document.getElementById("progressText").textContent = `${percent.toFixed(1)}% of total amount saved`;
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const data = {
+        app: "365 Savings Challenge",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        savedNumbers: [...saved].sort((a,b) => a-b)
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "365-savings-backup.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importFile").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const numbers = Array.isArray(data) ? data : data.savedNumbers;
+        if (!Array.isArray(numbers)) throw new Error("Invalid backup");
+        saved = new Set(numbers.filter(n => Number.isInteger(n) && n >= 1 && n <= 365));
+        persist();
+        render();
+        alert("Backup restored successfully.");
+      } catch {
+        alert("That file does not look like a valid 365 Savings backup.");
+      }
+      event.target.value = "";
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Reset all 365 days? This cannot be undone unless you exported a backup.")) return;
+      saved.clear();
+      persist();
+      render();
+    });
+
+    load();
+    render();
+  </script>
+</body>
+</html>
